@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIFFR — Quotation Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --onyx:#16191C; --pearl:#F3F4F1; --pearl2:#ECEEEA; --silver:#DEDED7;
+    --steel:#BFC4C5; --forest:#1E5631; --forest-d:#173F24; --forest-l:#2f7a47;
+    --ink:#16191C; --ink-soft:#33372F; --muted:#7C817A; --danger:#a4331f;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family:'Sora',system-ui,sans-serif; background:var(--pearl); color:var(--ink-soft);
+    margin:0; font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  }
+  .num{font-family:'JetBrains Mono',monospace; font-variant-numeric:tabular-nums;}
+  header.top{
+    background:var(--onyx); color:var(--pearl); padding:22px 28px;
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+  }
+  header.top .brand{display:flex; align-items:baseline; gap:10px;}
+  header.top .brand .logo{font-weight:300; font-size:30px; letter-spacing:.02em; color:#fff;}
+  header.top .brand .logo b{color:var(--forest-l); font-weight:600;}
+  header.top .brand .tag{font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted);}
+  header.top .doc{font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); text-align:right;}
+  .wrap{max-width:1120px; margin:0 auto; padding:26px 20px 80px; display:grid; grid-template-columns:1fr 360px; gap:26px; align-items:start;}
+  @media(max-width:880px){.wrap{grid-template-columns:1fr;}}
+  .panel{background:#fff; border:1px solid var(--silver); border-radius:10px; padding:20px 22px; margin-bottom:22px;}
+  .panel h2{
+    font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--forest-d);
+    margin:0 0 4px; display:flex; align-items:center; gap:8px;
+  }
+  .panel h2::before{content:""; width:8px; height:8px; background:var(--forest); border-radius:2px; transform:rotate(14deg); display:inline-block;}
+  .panel .sub{font-size:12.5px; color:var(--muted); margin:0 0 16px;}
+  .row{display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--pearl2);}
+  .row:last-child{border-bottom:none;}
+  .row.opt{cursor:pointer;}
+  .row .ck{flex:0 0 auto;}
+  .row .body{flex:1 1 auto; min-width:0;}
+  .row .body .t{font-weight:500; color:var(--ink); font-size:14.5px;}
+  .row .body .d{font-size:12px; color:var(--muted); line-height:1.4;}
+  .row .price{flex:0 0 auto; font-size:14px; color:var(--forest-d); font-weight:600; white-space:nowrap;}
+  input[type=checkbox],input[type=radio]{width:18px; height:18px; accent-color:var(--forest); cursor:pointer; margin:0;}
+  input[type=number]{
+    font-family:'JetBrains Mono',monospace; width:64px; padding:5px 7px; border:1px solid var(--steel);
+    border-radius:6px; text-align:center; font-size:13px; background:var(--pearl);
+  }
+  .qty{display:flex; align-items:center; gap:7px; flex:0 0 auto;}
+  .qty label{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;}
+  .muted-line{font-size:12px; color:var(--muted); margin-top:10px;}
+
+  /* retainer highlight */
+  .panel.retainer{background:var(--onyx); border-color:var(--onyx); color:var(--pearl);}
+  .panel.retainer h2{color:#fff;}
+  .panel.retainer h2::before{background:var(--forest-l);}
+  .panel.retainer .sub{color:var(--steel);}
+  .panel.retainer .row{border-bottom-color:rgba(255,255,255,.08);}
+  .panel.retainer .row .body .t{color:#fff;}
+  .panel.retainer .row .body .d{color:var(--steel);}
+  .panel.retainer .row .price{color:var(--forest-l);}
+  .panel.retainer .pill{display:inline-block; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--onyx); background:var(--forest-l); padding:2px 8px; border-radius:20px; margin-left:8px; vertical-align:middle;}
+
+  /* summary */
+  .summary{position:sticky; top:20px; background:#fff; border:1px solid var(--silver); border-radius:10px; overflow:hidden;}
+  .summary .head{background:var(--forest-d); color:#fff; padding:15px 20px;}
+  .summary .head .lab{font-size:11px; letter-spacing:.16em; text-transform:uppercase; opacity:.8;}
+  .summary .head .big{font-size:34px; font-weight:600; line-height:1.1; margin-top:2px;}
+  .summary .head .big small{font-size:15px; font-weight:400; opacity:.85;}
+  .summary .body{padding:16px 20px;}
+  .sline{display:flex; justify-content:space-between; align-items:baseline; padding:5px 0; font-size:13.5px;}
+  .sline.tot{border-top:1px solid var(--silver); margin-top:8px; padding-top:10px; font-weight:600; font-size:15px; color:var(--ink);}
+  .sline .v{font-family:'JetBrains Mono',monospace; font-weight:600; color:var(--ink);}
+  .sline .v.minus{color:var(--forest);}
+  .sline.small{font-size:12px; color:var(--muted);} .sline.small .v{color:var(--muted); font-weight:500;}
+  .disc-ctrl{margin:14px 0 4px; padding:14px; background:var(--pearl2); border-radius:8px;}
+  .disc-ctrl .lab{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;}
+  .disc-ctrl input[type=text]{width:100%; padding:7px 9px; border:1px solid var(--steel); border-radius:6px; font-family:'Sora'; font-size:13px; margin-bottom:8px;}
+  .disc-ctrl .pctrow{display:flex; align-items:center; gap:10px;}
+  .disc-ctrl input[type=range]{flex:1; accent-color:var(--forest);}
+  .disc-ctrl .pctval{font-family:'JetBrains Mono',monospace; font-weight:600; font-size:15px; color:var(--forest-d); min-width:44px; text-align:right;}
+  .recur-box{margin-top:16px; padding:14px 16px; background:var(--onyx); color:var(--pearl); border-radius:8px;}
+  .recur-box .lab{font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--steel);}
+  .recur-box .big{font-size:24px; font-weight:600; color:#fff;}
+  .recur-box .big small{font-size:13px; font-weight:400; color:var(--steel);}
+  .recur-box .note{font-size:11px; color:var(--steel); margin-top:4px;}
+  .warn{margin-top:12px; padding:10px 12px; border-radius:8px; font-size:12.5px; display:none;}
+  .warn.floor{background:#f7e4df; color:var(--danger); border:1px solid #e3b6ab; display:block;}
+  .warn.ok{background:#e3efe7; color:var(--forest-d); border:1px solid #bcd8c6; display:block;}
+  .btns{display:flex; gap:8px; padding:0 20px 18px;}
+  .btns button{flex:1; padding:10px; border-radius:7px; border:1px solid var(--forest-d); font-family:'Sora'; font-size:13px; font-weight:500; cursor:pointer;}
+  .btns .print{background:var(--forest-d); color:#fff;}
+  .btns .reset{background:#fff; color:var(--forest-d);}
+  .foot{max-width:1120px; margin:0 auto; padding:0 20px 40px; font-size:11.5px; color:var(--muted);}
+  @media print{
+    header.top{background:var(--onyx)!important; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .btns,.disc-ctrl input[type=range]{display:none;}
+    body{background:#fff;} .panel{break-inside:avoid;}
+    .summary{position:static;}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">c<b>i</b>ffr</span>
+    <span class="tag">Start at zero. Go far beyond.</span>
+  </div>
+  <div class="doc">Quotation Calculator · Internal<br>v2026-07-05</div>
+</header>
+
+<div class="wrap">
+  <!-- LEFT: selections -->
+  <div>
+    <!-- Foundation tier -->
+    <div class="panel">
+      <h2>1 · Foundation</h2>
+      <p class="sub">Choose the bundle. This is one number — never itemized down to the client.</p>
+      <label class="row opt">
+        <span class="ck"><input type="radio" name="tier" value="complete" checked></span>
+        <span class="body"><span class="t">Foundation — Complete</span><span class="d">Full Bina scope: identity + brand book + profile + ops manual + intake + media + collateral + website + domain/email + social launch</span></span>
+        <span class="price">3,000</span>
+      </label>
+      <label class="row opt">
+        <span class="ck"><input type="radio" name="tier" value="nowebsite"></span>
+        <span class="body"><span class="t">Foundation — No Website</span><span class="d">Everything above except website + domain/email</span></span>
+        <span class="price">2,200</span>
+      </label>
+      <label class="row opt">
+        <span class="ck"><input type="radio" name="tier" value="none"></span>
+        <span class="body"><span class="t">No foundation — à la carte only</span><span class="d">Build from individual services below</span></span>
+        <span class="price">—</span>
+      </label>
+      <div class="row" style="border-top:1px solid var(--pearl2);">
+        <span class="body"><span class="t">Number of brands</span><span class="d">Each brand is its own foundation. 2nd brand −15%, 3rd+ −20%.</span></span>
+        <span class="qty"><label>Brands</label><input type="number" id="brands" min="1" max="9" value="1"></span>
+      </div>
+    </div>
+
+    <!-- A la carte -->
+    <div class="panel">
+      <h2>2 · À-la-carte components</h2>
+      <p class="sub">Only used when "à la carte only" is chosen above — otherwise these are already inside the Foundation.</p>
+      <div id="alacarte"></div>
+    </div>
+
+    <!-- Add-ons -->
+    <div class="panel">
+      <h2>3 · Add-ons — on top, never included</h2>
+      <p class="sub">Anything beyond the tier scope. These raise the price.</p>
+      <div id="addons"></div>
+    </div>
+
+    <!-- Retainer -->
+    <div class="panel retainer">
+      <h2>4 · Living Business OS <span class="pill">The Product</span></h2>
+      <p class="sub">One monthly fee replaces their accountant, marketer, strategist &amp; social manager. The foundation is the door — this is where value compounds.</p>
+      <label class="row opt">
+        <span class="ck"><input type="checkbox" id="os"></span>
+        <span class="body"><span class="t">Living Business OS retainer</span><span class="d">Financials · modeling · strategy · social/marketing · CRM &amp; business flow — built once, automated, plugged in</span></span>
+        <span class="price">700 / mo</span>
+      </label>
+      <label class="row opt">
+        <span class="ck"><input type="checkbox" id="maint"></span>
+        <span class="body"><span class="t">Website maintenance</span><span class="d">Scheduled monthly check</span></span>
+        <span class="price">75 / mo</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- RIGHT: summary -->
+  <div class="summary">
+    <div class="head">
+      <div class="lab">One-time — client pays</div>
+      <div class="big num"><span id="finalTotal">3,000</span> <small>JOD</small></div>
+    </div>
+    <div class="body">
+      <div class="sline"><span>Foundation subtotal</span><span class="v num" id="sFoundation">3,000</span></div>
+      <div class="sline small"><span id="sBrandNote">1 brand</span><span class="v num" id="sBrands">—</span></div>
+      <div class="sline"><span>À-la-carte</span><span class="v num" id="sAlacarte">0</span></div>
+      <div class="sline"><span>Add-ons</span><span class="v num" id="sAddons">0</span></div>
+      <div class="sline"><span>List subtotal</span><span class="v num" id="sSubtotal">3,000</span></div>
+
+      <div class="disc-ctrl">
+        <div class="lab">Discount (named &amp; held)</div>
+        <input type="text" id="discName" placeholder="e.g. Founding-Partner Continuation" value="Introductory rate">
+        <div class="pctrow">
+          <input type="range" id="discPct" min="0" max="40" value="0">
+          <span class="pctval num"><span id="discPctVal">0</span>%</span>
+        </div>
+      </div>
+
+      <div class="sline"><span id="discLabelOut">Discount</span><span class="v num minus" id="sDiscount">−0</span></div>
+      <div class="sline tot"><span>One-time total</span><span class="v num" id="sFinal">3,000</span></div>
+
+      <div class="warn" id="warnBox"></div>
+
+      <div class="recur-box">
+        <div class="lab">Then, monthly recurring</div>
+        <div class="big num"><span id="sMonthly">0</span> <small>JOD / mo</small></div>
+        <div class="note" id="recurNote">Add the OS retainer — that's the real engine.</div>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="print" onclick="window.print()">Print / Save PDF</button>
+      <button class="reset" onclick="resetAll()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  Internal tool · anchored to CIFFR Locked Price List (2026-07-05). Floors: Complete 2,000 · No-Website 1,600 — never quote below. Discount named &amp; held; hold the number once stated.
+</div>
+
+<script>
+  // ---- data ----
+  var TIERS = { complete:{list:3000, floor:2000, name:'Foundation — Complete'},
+                nowebsite:{list:2200, floor:1600, name:'Foundation — No Website'},
+                none:{list:0, floor:0, name:'À-la-carte'} };
+  var ALACARTE = [
+    {id:'c1', t:'Brand Identity System & Brand Book', d:'Logo system, color, type, rules, applications', p:1000},
+    {id:'c2', t:'Company Profile', d:'Photo-rich, 30–40pp, client-facing', p:800},
+    {id:'c3', t:'Operations & Knowledge Manual', d:'Org, workflow, QC, knowledge', p:500},
+    {id:'c4', t:'Discovery & Intake system', d:'Live forms → structured database', p:300},
+    {id:'c5', t:'Media pipeline', d:'Extraction, upscaling, editing, rendering, library', p:400},
+    {id:'c6', t:'Stationery & collateral suite', d:'Cards, letterhead, envelope, folder, signatures', p:350},
+    {id:'c7', t:'Website', d:'Multi-page, responsive, hosted setup', p:1400},
+    {id:'c8', t:'Domain + business email setup', d:'Purchase, DNS, mailboxes', p:150},
+    {id:'c9', t:'Social launch setup', d:'IG + FB + Meta Business Suite, linked', p:250},
+    {id:'c10', t:'Stories & Highlights setup', d:'Covers, structure, initial content', p:150}
+  ];
+  var ADDONS = [
+    {id:'a1', t:'On-location photo & video', d:'Per location — cost + travel, direction, upscaling, editing', p:350, qty:true},
+    {id:'a2', t:'Bespoke bid / proposal document', d:'Built around the client’s own bid', p:250, qty:true},
+    {id:'a3', t:'Extra social content batch', d:'Beyond launch setup (proposed price)', p:200, qty:true}
+  ];
+
+  function fmt(n){ return Math.round(n).toLocaleString('en-US'); }
+
+  // ---- build rows ----
+  function buildList(arr, host, withQty){
+    var html = '';
+    arr.forEach(function(o){
+      html += '<div class="row"><span class="ck"><input type="checkbox" data-id="'+o.id+'" data-p="'+o.p+'"></span>'+
+              '<span class="body"><span class="t">'+o.t+'</span><span class="d">'+o.d+'</span></span>';
+      if(withQty && o.qty){ html += '<span class="qty"><label>Qty</label><input type="number" min="1" max="99" value="1" data-qty="'+o.id+'"></span>'; }
+      html += '<span class="price">'+fmt(o.p)+'</span></div>';
+    });
+    document.getElementById(host).innerHTML = html;
+  }
+  buildList(ALACARTE, 'alacarte', false);
+  buildList(ADDONS, 'addons', true);
+
+  // ---- calc ----
+  function tierSel(){ return document.querySelector('input[name=tier]:checked').value; }
+  function brandMultiplier(n){ // sum of per-brand factors: 1 + .85 + .80*(n-2)
+    if(n<=1) return 1;
+    var m = 1 + 0.85;
+    for(var i=3;i<=n;i++){ m += 0.80; }
+    return m;
+  }
+  function sumChecked(host, withQty){
+    var s=0;
+    document.querySelectorAll('#'+host+' input[type=checkbox]:checked').forEach(function(cb){
+      var p=parseFloat(cb.getAttribute('data-p'));
+      if(withQty){
+        var id=cb.getAttribute('data-id');
+        var q=document.querySelector('[data-qty="'+id+'"]');
+        p *= (q? Math.max(1,parseInt(q.value)||1) : 1);
+      }
+      s+=p;
+    });
+    return s;
+  }
+
+  function calc(){
+    var tier = tierSel();
+    var brands = Math.max(1, Math.min(9, parseInt(document.getElementById('brands').value)||1));
+    var tierData = TIERS[tier];
+    var mult = brandMultiplier(brands);
+
+    // foundation subtotal across brands
+    var foundation = tierData.list * mult;
+    var floorTotal = tierData.floor * mult;
+
+    // à la carte only counts when tier === none
+    var alacarte = (tier==='none') ? sumChecked('alacarte', false) : 0;
+    // when tier is none, floor is the à-la-carte sum floor? keep 0, guard off
+    var addons = sumChecked('addons', true);
+
+    var subtotal = foundation + alacarte + addons;
+    var pct = parseInt(document.getElementById('discPct').value)||0;
+    var discount = subtotal * pct/100;
+    var finalOneTime = subtotal - discount;
+
+    // recurring
+    var monthly = (document.getElementById('os').checked?700:0) + (document.getElementById('maint').checked?75:0);
+
+    // ---- write ----
+    document.getElementById('sFoundation').textContent = fmt(tierData.list);
+    document.getElementById('sBrandNote').textContent = brands+ ' brand'+(brands>1?'s':'') + (brands>1?' (bundle disc.)':'');
+    document.getElementById('sBrands').textContent = brands>1 ? fmt(foundation) : '—';
+    document.getElementById('sAlacarte').textContent = fmt(alacarte);
+    document.getElementById('sAddons').textContent = fmt(addons);
+    document.getElementById('sSubtotal').textContent = fmt(subtotal);
+    document.getElementById('discPctVal').textContent = pct;
+    var dn = document.getElementById('discName').value.trim() || 'Discount';
+    document.getElementById('discLabelOut').textContent = dn + ' (' + pct + '%)';
+    document.getElementById('sDiscount').textContent = '−'+fmt(discount);
+    document.getElementById('sFinal').textContent = fmt(finalOneTime);
+    document.getElementById('finalTotal').textContent = fmt(finalOneTime);
+    document.getElementById('sMonthly').textContent = fmt(monthly);
+    document.getElementById('recurNote').textContent = monthly>0
+      ? 'Recurring — the real engine. Bill separately from the one-time.'
+      : 'Add the OS retainer — that’s the real engine.';
+
+    // ---- floor guard ----
+    var w = document.getElementById('warnBox');
+    var foundationAfter = foundation - (foundation * pct/100);
+    if(tier!=='none' && foundationAfter < floorTotal - 0.5){
+      w.className='warn floor';
+      w.innerHTML = '⚠ Below floor. Foundation after discount is <b>'+fmt(foundationAfter)+'</b>, floor is <b>'+fmt(floorTotal)+'</b>. Do not go here.';
+    } else if(tier!=='none' && Math.abs(foundationAfter - floorTotal) < 0.5){
+      w.className='warn floor';
+      w.innerHTML = '⚠ At the floor ('+fmt(floorTotal)+'). This is the absolute minimum — hold here.';
+    } else if(pct>25){
+      w.className='warn floor';
+      w.innerHTML = '⚠ '+pct+'% exceeds the 10–25% band. Only for the one-time Founding-Partner Continuation.';
+    } else if(pct>=10 && pct<=25){
+      w.className='warn ok';
+      w.innerHTML = '✓ Discount inside the 10–25% band. Name it, state it, hold it.';
+    } else {
+      w.className='warn'; w.innerHTML='';
+    }
+  }
+
+  function resetAll(){
+    document.querySelector('input[name=tier][value=complete]').checked=true;
+    document.getElementById('brands').value=1;
+    document.getElementById('discPct').value=0;
+    document.getElementById('discName').value='Introductory rate';
+    document.getElementById('os').checked=false;
+    document.getElementById('maint').checked=false;
+    document.querySelectorAll('#alacarte input[type=checkbox], #addons input[type=checkbox]').forEach(function(c){c.checked=false;});
+    document.querySelectorAll('[data-qty]').forEach(function(q){q.value=1;});
+    calc();
+  }
+
+  document.addEventListener('input', calc);
+  document.addEventListener('change', calc);
+  calc();
+</script>
+</body>
+</html>
